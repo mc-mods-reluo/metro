@@ -28,26 +28,27 @@ public final class DemoTrack {
     }
 
     /**
-     * Construit la boucle de démo centrée sur {@code origin} (à hauteur origin.y).
-     * Forme : un "stade" (deux droites + deux demi-cercles).
+     * Construit une boucle de démo qui DÉMARRE au point {@code origin}
+     * (railProgress 0 = origine), pour que le métro apparaisse exactement là où
+     * le joueur a cliqué. Forme : un "stade" (deux droites + deux demi-cercles).
      */
     public static BakedPath build(Vec3 origin) {
         double y = origin.y;
-        double cx = origin.x;
-        double cz = origin.z;
+        double ox = origin.x;
+        double oz = origin.z;
 
         BakedPath.Builder b = BakedPath.builder();
 
-        // Droite avant (de gauche à droite), à -RADIUS en Z
-        b.point(cx - STRAIGHT, y, cz - RADIUS);
-        b.point(cx + STRAIGHT, y, cz - RADIUS);
-        // Virage droit (demi-cercle autour du centre droit)
-        b.arc(new Vec3(cx + STRAIGHT, 0, cz), RADIUS, -90, 90, y, ARC_STEPS);
-        // Droite arrière (de droite à gauche), à +RADIUS en Z
-        b.point(cx + STRAIGHT, y, cz + RADIUS);
-        b.point(cx - STRAIGHT, y, cz + RADIUS);
-        // Virage gauche (demi-cercle autour du centre gauche) -> referme la boucle
-        b.arc(new Vec3(cx - STRAIGHT, 0, cz), RADIUS, 90, 270, y, ARC_STEPS);
+        // Droite "aller" : de l'origine vers +X
+        b.point(ox, y, oz);
+        b.point(ox + 2 * STRAIGHT, y, oz);
+        // Virage à droite (demi-cercle), centre décalé de +RADIUS en Z
+        b.arc(new Vec3(ox + 2 * STRAIGHT, 0, oz + RADIUS), RADIUS, -90, 90, y, ARC_STEPS);
+        // Droite "retour" : à +2*RADIUS en Z, de +X vers l'origine
+        b.point(ox + 2 * STRAIGHT, y, oz + 2 * RADIUS);
+        b.point(ox, y, oz + 2 * RADIUS);
+        // Virage à droite -> referme la boucle vers l'origine
+        b.arc(new Vec3(ox, 0, oz + RADIUS), RADIUS, 90, 270, y, ARC_STEPS);
 
         return b.looped(true).build();
     }

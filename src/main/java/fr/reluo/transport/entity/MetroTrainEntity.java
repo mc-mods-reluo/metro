@@ -46,6 +46,14 @@ public class MetroTrainEntity extends Entity {
             SynchedEntityData.defineId(MetroTrainEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE_TIMER =
             SynchedEntityData.defineId(MetroTrainEntity.class, EntityDataSerializers.INT);
+    // Origine de la voie (point de spawn), synchronisée pour que le client bâtisse
+    // exactement la même voie que le serveur.
+    private static final EntityDataAccessor<Float> ORIGIN_X =
+            SynchedEntityData.defineId(MetroTrainEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> ORIGIN_Y =
+            SynchedEntityData.defineId(MetroTrainEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> ORIGIN_Z =
+            SynchedEntityData.defineId(MetroTrainEntity.class, EntityDataSerializers.FLOAT);
 
     // --- Constantes de réglage ---
     /** Vitesse de croisière (blocs par tick). ~6 b/s à 20 tps. */
@@ -65,11 +73,13 @@ public class MetroTrainEntity extends Entity {
     /** Longueur d'une voiture (pour le rendu / hitbox). */
     public static final double CAR_LENGTH = 4.0;
 
-    // --- État interne (serveur) ---
+    // --- État interne ---
     private BakedPath path;
     private List<Double> stationDistances;
     private double currentSpeed = 0;
     private int targetStationIndex = 0;
+    /** Origine de la voie de démo (point de spawn). Synchronisée + sauvegardée. */
+    private boolean originSet = false;
 
     public MetroTrainEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -86,6 +96,13 @@ public class MetroTrainEntity extends Entity {
         builder.define(DOORS_OPENING, false);
         builder.define(STATE, MetroState.MOVING.ordinal());
         builder.define(STATE_TIMER, 0);
+        builder.define(ORIGIN_X, 0.0f);
+        builder.define(ORIGIN_Y, 0.0f);
+        builder.define(ORIGIN_Z, 0.0f);
+    }
+
+    private Vec3 getOrigin() {
+        return new Vec3(entityData.get(ORIGIN_X), entityData.get(ORIGIN_Y), entityData.get(ORIGIN_Z));
     }
 
     public float getRailProgress() {
@@ -109,11 +126,29 @@ public class MetroTrainEntity extends Entity {
     //  Chemin (lazy : reconstruit si absent, ex. après chargement)
     // ============================================================
 
+    private Vec3 builtForOrigin = null;
+
     private void ensurePath() {
-        if (path == null) {
-            // En V1, la voie de démo est centrée sur la position actuelle du métro.
-            path = DemoTrack.build(position());
+        // Côté serveur : au tout premier tick après spawn, on fige l'origine de la
+        // voie sur la position actuelle (le point où le joueur a cliqué).
+        if (!originSet && !level().isClientSide()) {
+            Vec3 p = position();
+            entityData.set(ORIGIN_X, (float) p.x);
+            entityData.set(ORIGIN_Y, (float) p.y);
+            entityData.set(ORIGIN_Z, (float) p.z);
+            originSet = true;
+        }
+
+        Vec3 origin = getOrigin();
+        // Côté client, tant que l'origine synchronisée vaut (0,0,0), on attend.
+        if (level().isClientSide() && origin.lengthSqr() < 1.0e-6) {
+            return;
+        }
+        // (Re)construit la voie si elle n'existe pas ou si l'origine a changé.
+        if (path == null || builtForOrigin == null || builtForOrigin.distanceToSqr(origin) > 1.0e-6) {
+            path = DemoTrack.build(origin);
             stationDistances = DemoTrack.stationDistances(path);
+            builtForOrigin = origin;
         }
     }
 
@@ -124,12 +159,17 @@ public class MetroTrainEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        ensurePath();
-
-        if (level().isClientSide()) {
-            tickClient();
-        } else {
-            tickServer();
+        try {
+            ensurePath();
+            if (level().isClientSide()) {
+                tickClient();
+            } else {
+                tickServer();
+            }
+        } catch (Exception e) {
+            // On ne laisse JAMAIS une exception de tick retirer silencieusement le
+            // métro : on la logue et on continue (le métro reste visible).
+            fr.reluo.transport.ReluoTransportMod.LOGGER.error("Erreur tick métro", e);
         }
     }
 
@@ -218,6 +258,9 @@ public class MetroTrainEntity extends Entity {
 
     /** Place l'entité (et son orientation) à la distance p le long du chemin. */
     private void applyPathPosition(double p) {
+        if (path == null) {
+            return; // voie pas encore prête
+        }
         Vec3 pos = path.positionAt(p);
         Vec3 tan = path.tangentAt(p);
         float yaw = (float) (Math.toDegrees(Math.atan2(-tan.x, tan.z)));
@@ -275,6 +318,9 @@ public class MetroTrainEntity extends Entity {
      */
     public Vec3 carPosition(double railProgress, int carIndex) {
         ensurePath();
+        if (path == null) {
+            return position(); // voie pas encore prête (origine pas synchronisée)
+        }
         double d = path.normalize(railProgress - carIndex * CAR_SPACING);
         return path.positionAt(d);
     }
@@ -282,6 +328,9 @@ public class MetroTrainEntity extends Entity {
     /** Yaw (degrés) d'une voiture donnée, pour orienter son modèle dans le virage. */
     public float carYaw(double railProgress, int carIndex) {
         ensurePath();
+        if (path == null) {
+            return getYRot();
+        }
         double d = path.normalize(railProgress - carIndex * CAR_SPACING);
         Vec3 tan = path.tangentAt(d);
         return (float) Math.toDegrees(Math.atan2(-tan.x, tan.z));
@@ -341,6 +390,13 @@ public class MetroTrainEntity extends Entity {
         entityData.set(STATE, input.getIntOr("State", MetroState.MOVING.ordinal()));
         entityData.set(STATE_TIMER, input.getIntOr("StateTimer", 0));
         targetStationIndex = input.getIntOr("TargetStation", 0);
+        // Restaure l'origine de la voie si elle a été sauvegardée (flag OriginSet).
+        if (input.getIntOr("OriginSet", 0) == 1) {
+            entityData.set(ORIGIN_X, input.getFloatOr("OriginX", 0.0f));
+            entityData.set(ORIGIN_Y, input.getFloatOr("OriginY", 0.0f));
+            entityData.set(ORIGIN_Z, input.getFloatOr("OriginZ", 0.0f));
+            originSet = true;
+        }
     }
 
     @Override
@@ -349,6 +405,10 @@ public class MetroTrainEntity extends Entity {
         output.putInt("State", entityData.get(STATE));
         output.putInt("StateTimer", entityData.get(STATE_TIMER));
         output.putInt("TargetStation", targetStationIndex);
+        output.putInt("OriginSet", originSet ? 1 : 0);
+        output.putFloat("OriginX", entityData.get(ORIGIN_X));
+        output.putFloat("OriginY", entityData.get(ORIGIN_Y));
+        output.putFloat("OriginZ", entityData.get(ORIGIN_Z));
     }
 
     // ============================================================
