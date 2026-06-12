@@ -69,7 +69,7 @@ public class MetroTrainRenderer extends EntityRenderer<MetroTrainEntity, MetroTr
 
         model.setupAnim(state);
 
-        int light = 0xF000F0; // full-bright en V1 (simplification ; éclairage dynamique plus tard)
+        int light = state.lightCoords; // éclairage réel de l'entité (plus naturel)
         int overlay = OverlayTexture.NO_OVERLAY;
 
         // Voiture de tête
@@ -83,12 +83,14 @@ public class MetroTrainRenderer extends EntityRenderer<MetroTrainEntity, MetroTr
     private void renderCar(MetroTrainRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
                            double ox, double oy, double oz, float yaw, int light, int overlay) {
         poseStack.pushPose();
+        // 1. Se placer à la position monde de cette voiture (relatif à l'origine entité).
         poseStack.translate(ox, oy, oz);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-yaw));
-        // Le modèle est construit "tête vers +X" en unités 1/16 ; on passe en blocs
-        // et on remet le modèle à l'endroit (les modèles MC sont dessinés tête en bas).
-        poseStack.scale(-1.0f / 16f, -1.0f / 16f, 1.0f / 16f);
-        poseStack.translate(0, -24f, 0); // remonte la caisse au niveau du sol
+        // 2. Orienter selon la direction de la voie.
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0f - yaw));
+        // 3. Convention modèle d'entité Minecraft : flip X/Y (le pipeline gère déjà
+        //    l'échelle 1/16, donc PAS de division ici). Le modèle est construit
+        //    avec son origine au sol (y va vers le bas dans le repère modèle).
+        poseStack.scale(-1.0f, -1.0f, 1.0f);
 
         collector.submitModel(model, state, poseStack, TEXTURE, light, overlay, -1, null);
 

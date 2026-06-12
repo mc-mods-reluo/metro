@@ -9,22 +9,22 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
 /**
- * Modèle d'UNE voiture de métro : une caisse allongée, un toit, et deux portes
+ * Modèle d'UNE voiture de métro : une caisse allongée avec un toit et deux portes
  * coulissantes (gauche/droite) qui s'écartent quand les portes s'ouvrent.
  *
- * <p>Le renderer dessine ce modèle deux fois (voiture de tête + voiture arrière).
- * L'animation des portes lit {@code doorProgress} depuis le render-state via
- * {@link #setupAnim} avec un easing cosinus (départ/arrivée doux).
+ * <p>Convention de modèle d'entité Minecraft : on construit avec Y croissant VERS
+ * LE BAS (le renderer applique un flip {@code scale(-1,-1,1)} qui remet à l'endroit).
+ * Donc ici : le sol de la caisse est à y=0, et le toit à y NÉGATIF (vers le haut
+ * après flip). L'axe X est la longueur de la rame, Z la largeur.
  *
- * <p>Échelle : 1 unité de modèle = 1/16 de bloc (convention Minecraft). La caisse
- * fait ~3 blocs de long, 2 de large, 2 de haut.
+ * <p>Le renderer dessine ce modèle deux fois (voiture de tête + voiture arrière).
  */
 public class MetroCarModel extends EntityModel<MetroTrainRenderState> {
 
     private final ModelPart leftDoor;
     private final ModelPart rightDoor;
-    /** Course max d'une porte (en unités de modèle) quand totalement ouverte. */
-    private static final float DOOR_TRAVEL = 7.0f;
+    /** Course max d'une porte (en unités de modèle = 1/16 bloc) quand ouverte. */
+    private static final float DOOR_TRAVEL = 8.0f;
 
     public MetroCarModel(ModelPart root) {
         super(root);
@@ -36,63 +36,62 @@ public class MetroCarModel extends EntityModel<MetroTrainRenderState> {
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-
-        // "body" : conteneur centré ; on construit la caisse dedans.
         PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
 
-        // Dimensions (en unités 1/16 bloc) : 48 long (x), 30 haut (y), 28 large (z)
-        int len = 48, hgt = 28, wid = 28;
-        float hx = len / 2f, hz = wid / 2f;
+        // Dimensions en unités 1/16 bloc : longueur 40 (X), hauteur 30 (Y), largeur 28 (Z)
+        // Y va vers le bas : toit à y=-30, sol à y=0.
+        int len = 40, hgt = 30, wid = 28;
+        float hx = len / 2f;   // demi-longueur
+        float hz = wid / 2f;   // demi-largeur
 
-        // Plancher
+        // Plancher (fine dalle juste sous y=0)
         body.addOrReplaceChild("floor",
                 CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-hx, 0, -hz, len, 2, wid),
-                PartPose.offset(0, -2, 0));
+                        .addBox(-hx, -2, -hz, len, 2, wid),
+                PartPose.ZERO);
 
-        // Toit
+        // Toit (en haut = y négatif)
         body.addOrReplaceChild("roof",
                 CubeListBuilder.create().texOffs(0, 40)
                         .addBox(-hx, -hgt, -hz, len, 3, wid),
-                PartPose.offset(0, -2, 0));
+                PartPose.ZERO);
 
-        // Parois avant/arrière (bouts)
+        // Bouts avant/arrière (parois pleines aux extrémités en X)
         body.addOrReplaceChild("front_wall",
                 CubeListBuilder.create().texOffs(0, 80)
                         .addBox(hx - 2, -hgt, -hz, 2, hgt, wid),
-                PartPose.offset(0, -2, 0));
+                PartPose.ZERO);
         body.addOrReplaceChild("back_wall",
                 CubeListBuilder.create().texOffs(0, 80)
                         .addBox(-hx, -hgt, -hz, 2, hgt, wid),
-                PartPose.offset(0, -2, 0));
+                PartPose.ZERO);
 
-        // Parois latérales avec une ouverture centrale (pour les portes) :
-        // on fait 2 segments de paroi de chaque côté, laissant un trou au milieu.
-        int sideSeg = (len - 20) / 2; // longueur d'un segment de paroi (trou de 20 au centre)
-        for (int sign = -1; sign <= 1; sign += 2) {
-            float zSide = sign * (hz - 1);
-            // segment avant
-            body.addOrReplaceChild("side_" + sign + "_front",
+        // Parois latérales : un panneau plein de chaque côté, avec une ouverture
+        // centrale (largeur ~16) pour les portes. 2 segments par côté.
+        int hole = 16;
+        int seg = (len - hole) / 2;
+        for (int s = 0; s < 2; s++) {
+            float zSide = (s == 0) ? (hz - 2) : (-hz);  // côté +Z / côté -Z
+            body.addOrReplaceChild("side" + s + "_front",
                     CubeListBuilder.create().texOffs(0, 120)
-                            .addBox(10, -hgt, zSide - 1, sideSeg, hgt - 6, 2),
-                    PartPose.offset(0, -2, 0));
-            // segment arrière
-            body.addOrReplaceChild("side_" + sign + "_back",
+                            .addBox(hole / 2f, -hgt + 2, zSide, seg, hgt - 4, 2),
+                    PartPose.ZERO);
+            body.addOrReplaceChild("side" + s + "_back",
                     CubeListBuilder.create().texOffs(0, 120)
-                            .addBox(-10 - sideSeg, -hgt, zSide - 1, sideSeg, hgt - 6, 2),
-                    PartPose.offset(0, -2, 0));
+                            .addBox(-hole / 2f - seg, -hgt + 2, zSide, seg, hgt - 4, 2),
+                    PartPose.ZERO);
         }
 
-        // Portes coulissantes : une à gauche, une à droite, au centre de la caisse.
-        // Pivot placé au centre pour pouvoir les translater à l'ouverture.
+        // Portes coulissantes au centre (côté +Z). Une gauche, une droite, qui
+        // glissent en sens opposés à l'ouverture.
         body.addOrReplaceChild("left_door",
                 CubeListBuilder.create().texOffs(120, 0)
-                        .addBox(-10, -hgt + 2, hz - 1, 10, hgt - 6, 1),
-                PartPose.offset(0, -2, 0));
+                        .addBox(-hole / 2f, -hgt + 3, hz - 2, hole / 2f, hgt - 6, 2),
+                PartPose.ZERO);
         body.addOrReplaceChild("right_door",
                 CubeListBuilder.create().texOffs(120, 0)
-                        .addBox(0, -hgt + 2, hz - 1, 10, hgt - 6, 1),
-                PartPose.offset(0, -2, 0));
+                        .addBox(0, -hgt + 3, hz - 2, hole / 2f, hgt - 6, 2),
+                PartPose.ZERO);
 
         return LayerDefinition.create(mesh, 256, 256);
     }
@@ -100,10 +99,9 @@ public class MetroCarModel extends EntityModel<MetroTrainRenderState> {
     @Override
     public void setupAnim(MetroTrainRenderState state) {
         super.setupAnim(state);
-        // Easing cosinus : départ et fin d'ouverture doux (courbe en S).
+        // Easing cosinus : ouverture/fermeture douces (courbe en S).
         float eased = (float) ((1.0 - Math.cos(Math.PI * state.doorProgress)) / 2.0);
         float travel = eased * DOOR_TRAVEL;
-        // Les deux portes glissent en sens opposés le long de X (la caisse).
         leftDoor.x = -travel;
         rightDoor.x = travel;
     }
