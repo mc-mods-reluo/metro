@@ -1,7 +1,7 @@
-package fr.reluo.metro.item;
+package fr.reluo.transport.item;
 
-import fr.reluo.metro.entity.MetroTrainEntity;
-import fr.reluo.metro.registry.ModEntities;
+import fr.reluo.transport.entity.MetroTrainEntity;
+import fr.reluo.transport.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;

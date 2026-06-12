@@ -1,4 +1,4 @@
-package fr.reluo.metro.client;
+package fr.reluo.transport.client;
 
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;

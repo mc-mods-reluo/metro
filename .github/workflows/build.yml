@@ -41,7 +41,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: "Metro (dernier build)"
-          body: "Build automatique du mod Metro v${{ steps.modver.outputs.version }} — commit ${{ github.sha }}"
-          files: build/libs/metro-*.jar
+          name: "Reluo Transport (dernier build)"
+          body: "Build automatique du mod Reluo Transport v${{ steps.modver.outputs.version }} — commit ${{ github.sha }}"
+          files: build/libs/reluo_transport-*.jar
           make_latest: "true"

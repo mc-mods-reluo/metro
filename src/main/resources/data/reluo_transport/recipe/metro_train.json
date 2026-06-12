@@ -11,7 +11,7 @@
     "R": "minecraft:minecart"
   },
   "result": {
-    "id": "metro:metro_train",
+    "id": "reluo_transport:metro_train",
     "count": 1
   }
 }

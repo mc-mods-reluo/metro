@@ -1,8 +1,8 @@
-package fr.reluo.metro.client;
+package fr.reluo.transport.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import fr.reluo.metro.MetroMod;
-import fr.reluo.metro.entity.MetroTrainEntity;
+import fr.reluo.transport.ReluoTransportMod;
+import fr.reluo.transport.entity.MetroTrainEntity;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -24,10 +24,10 @@ import net.minecraft.world.phys.Vec3;
 public class MetroTrainRenderer extends EntityRenderer<MetroTrainEntity, MetroTrainRenderState> {
 
     public static final ModelLayerLocation CAR_LAYER =
-            new ModelLayerLocation(Identifier.fromNamespaceAndPath(MetroMod.MOD_ID, "metro_car"), "main");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(ReluoTransportMod.MOD_ID, "metro_car"), "main");
 
     private static final Identifier TEXTURE =
-            Identifier.fromNamespaceAndPath(MetroMod.MOD_ID, "textures/entity/metro_car.png");
+            Identifier.fromNamespaceAndPath(ReluoTransportMod.MOD_ID, "textures/entity/metro_car.png");
 
     private final MetroCarModel model;
 

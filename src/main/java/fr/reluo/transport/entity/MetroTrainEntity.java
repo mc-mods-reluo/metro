@@ -1,7 +1,7 @@
-package fr.reluo.metro.entity;
+package fr.reluo.transport.entity;
 
-import fr.reluo.metro.track.BakedPath;
-import fr.reluo.metro.track.DemoTrack;
+import fr.reluo.transport.track.BakedPath;
+import fr.reluo.transport.track.DemoTrack;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;

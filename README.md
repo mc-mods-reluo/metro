@@ -1,7 +1,10 @@
-# Metro 🚇
+# Reluo Transport 🚇
 
-Un mod de transports pour Minecraft **26.1.2** (NeoForge). Premier véhicule : un
+Un mod de véhicules pour Minecraft **26.1.2** (NeoForge). Premier véhicule : un
 **métro automatique à deux voitures**, avec portes animées et arrêts en station.
+D'autres véhicules suivront (avion biplace, etc.).
+
+> mod_id interne : `reluo_transport` · repo GitHub : `reluo-transport`
 
 ## V1 (actuelle)
 
@@ -27,6 +30,6 @@ Voir `OBJECTIFS.md` et `ARCHITECTURE.md` pour la vision complète.
 
 ## Dev
 
-- Build : `JAVA_HOME=<jdk17+> ./gradlew build` → `build/libs/metro-*.jar`
+- Build : `JAVA_HOME=<jdk17+> ./gradlew build` → `build/libs/reluo_transport-*.jar`
 - Cible : Minecraft 26.1.2 / NeoForge 26.1.2.76
 - Chaque push sur `main` build + publie la release `latest` (GitHub Actions) → déployée auto sur le serveur (webhook).

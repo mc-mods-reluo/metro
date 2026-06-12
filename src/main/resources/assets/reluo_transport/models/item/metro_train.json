@@ -1,6 +1,6 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "metro:item/metro_train"
+    "layer0": "reluo_transport:item/metro_train"
   }
 }

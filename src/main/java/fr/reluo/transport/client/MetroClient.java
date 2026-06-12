@@ -1,6 +1,6 @@
-package fr.reluo.metro.client;
+package fr.reluo.transport.client;
 
-import fr.reluo.metro.registry.ModEntities;
+import fr.reluo.transport.registry.ModEntities;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 

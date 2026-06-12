@@ -1,4 +1,4 @@
-package fr.reluo.metro.entity;
+package fr.reluo.transport.entity;
 
 /**
  * États du métro (machine à états de la logique de station).
